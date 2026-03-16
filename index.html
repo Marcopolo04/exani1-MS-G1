@@ -382,7 +382,7 @@
                 timestamp: new Date().toISOString()
             };
 
-            const SCRIPT_URL = "https://script.google.com/macros/s/TU_URL_DE_APPS_SCRIPT/exec"; // ← CAMBIA ESTA URL
+            const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzEC83HAFMUvmamSDBu6A1BeNI1Xc7kgGjfQDQ10n_GNktl70EFomveI2PJxchgCsCQYQ/exec"; // ← CAMBIA ESTA URL
 
             fetch(SCRIPT_URL, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload), mode:"no-cors"})
                 .then(() => alert("✅ Guardado en Google Sheets"))
