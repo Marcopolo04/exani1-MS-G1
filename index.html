@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador CENEVAL - Guía Oxford</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&amp;family=Roboto+Mono:wght@400;700&amp;display=swap');
+        body { font-family: 'Poppins', sans-serif; }
+        .mono { font-family: 'Roboto Mono', monospace; }
+        .feedback-correct { background-color: #d1fae5; border-color: #10b981; }
+        .feedback-incorrect { background-color: #fee2e2; border-color: #ef4444; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900">
+    <div class="max-w-4xl mx-auto p-6">
+
+        <!-- HEADER -->
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-bold text-indigo-700">Simulador CENEVAL</h1>
+            <div id="user-info" class="hidden text-right">
+                <p id="display-name" class="font-medium"></p>
+                <p id="display-email" class="text-xs text-gray-500"></p>
+            </div>
+        </div>
+
+        <!-- REGISTRO -->
+        <div id="registro-screen" class="bg-white rounded-3xl shadow-2xl p-10">
+            <h2 class="text-3xl font-bold text-center mb-8">Registro</h2>
+            <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Nombre completo</label>
+                    <input id="nombre" type="text" class="w-full px-5 py-4 border rounded-2xl focus:outline-none focus:border-indigo-500" placeholder="Juan Pérez">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Correo electrónico</label>
+                    <input id="email" type="email" class="w-full px-5 py-4 border rounded-2xl focus:outline-none focus:border-indigo-500" placeholder="tu@email.com">
+                </div>
+            </div>
+            <button onclick="iniciarSimulador()" class="mt-10 w-full bg-indigo-600 hover:bg-indigo-700 text-white py-5 rounded-2xl text-xl font-semibold">
+                INICIAR SIMULADOR
+            </button>
+        </div>
+
+        <!-- MENÚ DE MATERIAS -->
+        <div id="temas-screen" class="hidden">
+            <h2 class="text-3xl font-bold text-center mb-10">Elige la materia</h2>
+            <div class="grid md:grid-cols-2 gap-6" id="temas-grid"></div>
+            <div class="text-center mt-12">
+                <button onclick="verResumenGeneral()" class="px-10 py-4 bg-gray-800 text-white rounded-2xl hover:bg-gray-900 text-lg">
+                    Ver Resumen General de las 7 materias
+                </button>
+            </div>
+        </div>
+
+        <!-- QUIZ -->
+        <div id="quiz-screen" class="hidden bg-white rounded-3xl shadow-2xl p-10">
+            <div class="flex justify-between items-center mb-6">
+                <span id="tema-actual" class="font-bold text-2xl text-indigo-700"></span>
+                <div>
+                    <span class="text-sm">Tiempo: </span>
+                    <span id="timer" class="mono text-4xl font-bold text-red-600">30:00</span>
+                </div>
+            </div>
+            <div class="h-3 bg-gray-100 rounded-full mb-8"><div id="progress" class="h-3 bg-indigo-600 w-0 rounded-full"></div></div>
+
+            <div id="pregunta-text" class="text-xl font-medium mb-10"></div>
+            <div id="opciones" class="space-y-4"></div>
+
+            <div class="mt-10 flex gap-4 justify-end">
+                <button onclick="finalizarAhora()" class="px-8 py-4 bg-red-600 text-white rounded-2xl hover:bg-red-700">Finalizar ahora</button>
+                <button id="btn-siguiente" class="px-10 py-4 bg-indigo-600 text-white rounded-2xl hover:bg-indigo-700"></button>
+            </div>
+
+            <div id="feedback" class="hidden mt-8 p-6 rounded-2xl border-2"></div>
+        </div>
+
+        <!-- RESULTADOS -->
+        <div id="resultados-screen" class="hidden bg-white rounded-3xl shadow-2xl p-10 text-center">
+            <h2 class="text-5xl font-bold text-emerald-600 mb-3" id="score-final"></h2>
+            <p id="porcentaje" class="text-3xl mb-8"></p>
+            <div class="grid grid-cols-3 gap-6">
+                <div class="bg-emerald-50 p-6 rounded-2xl"><p class="text-xs">TIEMPO</p><p id="tiempo-usado" class="mono text-4xl font-bold"></p></div>
+                <div class="bg-emerald-50 p-6 rounded-2xl"><p class="text-xs">ACIERTOS</p><p id="aciertos" class="text-4xl font-bold"></p></div>
+                <div class="bg-emerald-50 p-6 rounded-2xl"><p class="text-xs">MATERIA</p><p id="tema-resultado" class="font-medium"></p></div>
+            </div>
+            <button onclick="enviarResultados()" class="mt-10 w-full bg-emerald-600 py-5 text-white text-xl rounded-2xl hover:bg-emerald-700 mb-4">GUARDAR EN GOOGLE SHEETS</button>
+            <button onclick="verResumenGeneral()" class="w-full border py-4 rounded-2xl">Ver Resumen General</button>
+            <button onclick="volverATemas()" class="mt-4 w-full border py-4 rounded-2xl">Elegir otra materia</button>
+        </div>
+
+        <!-- RESUMEN GENERAL -->
+        <div id="resumen-general-screen" class="hidden bg-white rounded-3xl shadow-2xl p-10">
+            <h2 class="text-2xl font-bold text-center mb-8">Resumen General - 7 Materias</h2>
+            <table class="w-full border-collapse text-sm">
+                <thead><tr class="bg-gray-100"><th class="p-4 text-left">Materia</th><th class="p-4">Aciertos</th><th class="p-4">%</th><th class="p-4">Tiempo</th><th class="p-4">Fecha</th></tr></thead>
+                <tbody id="tabla-resumen"></tbody>
+            </table>
+            <button onclick="volverATemas()" class="mt-10 w-full bg-indigo-600 text-white py-5 rounded-2xl">Volver al menú</button>
+        </div>
+    </div>
+
+    <script>
+        let usuario = { nombre: "", email: "" };
+        let temaSeleccionado = null;
+        let preguntaActual = 0;
+        let respuestasUsuario = [];
+        let tiempoInicio = 0;
+        let timerInterval = null;
+        let resultadosGuardados = [];
+
+        const temasData = [
+            {id:0, nombre:"Habilidad Verbal", preguntas:[
+                {q:"VÍBORA es a REPTIL como pulpo es a:", opts:["tentáculo","mar","molusco"], correct:2, expl:"Pulpo pertenece al grupo de los moluscos."},
+                {q:"MONITOR es a CPU como televisión es a:", opts:["antena","control remoto","videocasetera"], correct:2, expl:"Videocasetera es dispositivo de salida."},
+                {q:"PISTA es a BAILARÍN como escenario es a:", opts:["entrevistador","político","cantante"], correct:2, expl:"Cantante actúa en escenario."},
+                {q:"OCASO es a OCCIDENTE como austro es a:", opts:["norte","sur","este"], correct:1, expl:"Austro = sur."},
+                {q:"OXÍGENO es a SER HUMANO como agua es a:", opts:["cocodrilo","gusano","planta"], correct:2, expl:"Planta necesita agua."},
+                {q:"MECÁNICO es a TALLER como médico es a:", opts:["restaurante","hotel","consultorio"], correct:2, expl:"Médico en consultorio."},
+                {q:"TEATRO es a ESCENARIO como cine es a:", opts:["taquilla","video","pantalla"], correct:2, expl:"Cine usa pantalla."},
+                {q:"MOSCÚ es a RUSIA como Estocolmo es a:", opts:["Suecia","Suiza","Holanda"], correct:0, expl:"Estocolmo capital de Suecia."},
+                {q:"LLANTAS es a AUTOMÓVIL como herradura es a:", opts:["burro","caballo","camello"], correct:1, expl:"Herradura para caballo."},
+                {q:"LADRILLO es a PARED como harina es a:", opts:["pastel","ensalada","gelatina"], correct:0, expl:"Harina forma pastel."},
+                {q:"PLUMERO es a SACUDIR como tijera es a:", opts:["señalar","dividir","cortar"], correct:2, expl:"Tijera corta."},
+                {q:"TIJERAS es a ESTILISTA como cuchillo es a:", opts:["machete","cocinero","barbero"], correct:1, expl:"Cocinero usa cuchillo."},
+                {q:"ENSAYAR es a MÚSICO como practicar es a:", opts:["paseante","deportista","actor"], correct:1, expl:"Deportista practica."},
+                {q:"TÍO es a SOBRINO como abuelo es a:", opts:["nieto","abuela","hijo"], correct:0, expl:"Abuelo-nieto."},
+                {q:"PACIENTE es a DOCTOR como cliente es a:", opts:["abogado","mecánico","vendedor"], correct:2, expl:"Cliente al vendedor."}
+            ]},
+            {id:1, nombre:"Español", preguntas:[
+                {q:"Mensaje en 'María se levantó y dijo: tenemos que irnos'", opts:["Entonces","Se levantó de prisa","Tenemos que irnos"], correct:2, expl:"Mensaje = tenemos que irnos."},
+                {q:"Función referencial informa:", opts:["Poética","Referencial","Apelativa"], correct:1, expl:"Referencial."},
+                {q:"Forma en 'El gran rinoceronte se detiene...'", opts:["Diálogo","Descripción","Narración"], correct:1, expl:"Descripción."},
+                {q:"'Juan escribe y Ana contesta' es:", opts:["Simple","Coordinada","Subordinada"], correct:1, expl:"Coordinada."},
+                {q:"Núcleo sujeto 'El maestro de español llega'", opts:["El","maestro","español"], correct:1, expl:"maestro."},
+                {q:"Predicado nominal usa:", opts:["Correr","Ser/estar","Escribir"], correct:1, expl:"Ser/estar."},
+                {q:"Complemento '¿para quién?'", opts:["Directo","Indirecto","Circunstancial"], correct:1, expl:"Indirecto."},
+                {q:"Infinitivo como sujeto 'Caminar es saludable'", opts:["Caminar","es","saludable"], correct:0, expl:"Caminar."},
+                {q:"Modo duda:", opts:["Indicativo","Subjuntivo","Imperativo"], correct:1, expl:"Subjuntivo."},
+                {q:"Tiempo 'había vivido'", opts:["Antepresente","Antecopretérito","Antepretérito"], correct:1, expl:"Antecopretérito."},
+                {q:"Sustantivo propio:", opts:["Minúscula","Mayúscula inicial","Cursiva"], correct:1, expl:"Mayúscula inicial."},
+                {q:"Pronombre por Pedro:", opts:["Él","Mío","Tuyo"], correct:0, expl:"Él."},
+                {q:"Coma antes de:", opts:["Y listas","Pero oraciones","Ambas"], correct:2, expl:"Ambas."},
+                {q:"Acento antepenúltima:", opts:["Esdrújula","Grave","Aguda"], correct:0, expl:"Esdrújula."},
+                {q:"'Vivir' lleva:", opts:["B","V","Ambas"], correct:1, expl:"V."}
+            ]},
+            {id:2, nombre:"Razonamiento Matemático", preguntas:[
+                {q:"Serie 2,4,8,16,?", opts:["24","32","64"], correct:1, expl:"32 (×2)."},
+                {q:"875 de 1200 vendidos %", opts:["72.9%","79.2%","85%"], correct:1, expl:"72.9%."},
+                {q:"Ángulo 90°", opts:["Agudo","Recto","Obtuso"], correct:1, expl:"Recto."},
+                {q:"15% de 2000", opts:["250","300","350"], correct:1, expl:"300."},
+                {q:"Equivalente 3/4", opts:["6/8","9/12","Ambas"], correct:2, expl:"Ambas."},
+                {q:"√81", opts:["7","8","9"], correct:2, expl:"9."},
+                {q:"Probabilidad 3 pop de 10", opts:["0.3","0.46","0.53"], correct:0, expl:"0.3."},
+                {q:"Mediana lista calificaciones", opts:["7","8","9"], correct:1, expl:"7."},
+                {q:"2x+5=13 → x", opts:["3","4","5"], correct:1, expl:"4."},
+                {q:"Área cuadrado lado 5", opts:["20","25","30"], correct:1, expl:"25."},
+                {q:"Perímetro triángulo 3-4-5", opts:["10","11","12"], correct:2, expl:"12."},
+                {q:"Aumento 200→250", opts:["20%","25%","30%"], correct:1, expl:"25%."},
+                {q:"π aproximado", opts:["3.14","3.1416","3.14159"], correct:0, expl:"3.14."},
+                {q:"Ángulos internos triángulo", opts:["90°","180°","360°"], correct:1, expl:"180°."},
+                {q:"Primo 10-20", opts:["11","15","18"], correct:0, expl:"11."}
+            ]},
+            {id:3, nombre:"Matemáticas", preguntas:[
+                {q:"Área cuadrado lado 8", opts:["48","64","80"], correct:1, expl:"64."},
+                {q:"Perímetro rectángulo 5×10", opts:["20","30","50"], correct:1, expl:"30."},
+                {q:"√49", opts:["6","7","8"], correct:1, expl:"7."},
+                {q:"Equivalente 2/5", opts:["4/10","6/15","Ambas"], correct:2, expl:"Ambas."},
+                {q:"15% de 600", opts:["80","90","100"], correct:1, expl:"90."},
+                {q:"3x-9=12 → x", opts:["6","7","8"], correct:1, expl:"7."},
+                {q:"Ángulos triángulo", opts:["90°","180°","360°"], correct:1, expl:"180°."},
+                {q:"Volumen cubo lado 3", opts:["9","27","81"], correct:1, expl:"27."},
+                {q:"Decimales 0.75", opts:["1","2","3"], correct:1, expl:"2."},
+                {q:"4!", opts:["12","24","48"], correct:1, expl:"24."},
+                {q:"∛27", opts:["2","3","4"], correct:1, expl:"3."},
+                {q:"40/200 %", opts:["15%","20%","25%"], correct:1, expl:"20%."},
+                {q:"2x+3=11", opts:["3","4","5"], correct:1, expl:"4."},
+                {q:"Área círculo radio 7 (π=3.14)", opts:["140","154","168"], correct:1, expl:"154."},
+                {q:"2³", opts:["6","8","16"], correct:1, expl:"8."}
+            ]},
+            {id:4, nombre:"Física", preguntas:[
+                {q:"Unidad fuerza", opts:["Joule","Newton","Watt"], correct:1, expl:"Newton."},
+                {q:"1ª ley Newton", opts:["Inercia","F=ma","Acción-reacción"], correct:0, expl:"Inercia."},
+                {q:"Velocidad unidad", opts:["m","s","m/s"], correct:2, expl:"m/s."},
+                {q:"Energía cinética", opts:["Altura","Masa y velocidad","Temperatura"], correct:1, expl:"Masa y velocidad."},
+                {q:"Ley gravitación", opts:["Newton","Einstein","Galileo"], correct:0, expl:"Newton."},
+                {q:"Unidad energía", opts:["Newton","Joule","Watt"], correct:1, expl:"Joule."},
+                {q:"Carga eléctrica", opts:["Volt","Ampere","Coulomb"], correct:2, expl:"Coulomb."},
+                {q:"Velocidad luz", opts:["150000","300000","500000"], correct:1, expl:"300000 km/s."},
+                {q:"Trabajo", opts:["F×d","m×g","P×V"], correct:0, expl:"F×d."},
+                {q:"Potencia", opts:["Energía/tiempo","Fuerza/masa","Velocidad/tiempo"], correct:0, expl:"Energía/tiempo."},
+                {q:"Óptica estudia", opts:["Sonido","Luz","Magnetismo"], correct:1, expl:"Luz."},
+                {q:"Calor unidad", opts:["Joule","Kelvin","Celsius"], correct:0, expl:"Joule."},
+                {q:"Ley cero termodinámica", opts:["Equilibrio térmico","Conservación","Entropía"], correct:0, expl:"Equilibrio."},
+                {q:"F=ma es", opts:["1ª","2ª","3ª"], correct:1, expl:"2ª ley."},
+                {q:"Unidad potencia", opts:["Newton","Joule","Watt"], correct:2, expl:"Watt."}
+            ]},
+            {id:5, nombre:"Química", preguntas:[
+                {q:"Ejemplo elemento", opts:["Agua","Oro","Sal"], correct:1, expl:"Oro."},
+                {q:"Ejemplo compuesto", opts:["Oxígeno","H₂O","Hierro"], correct:1, expl:"H₂O."},
+                {q:"Ley conservación masa", opts:["Dalton","Lavoisier","Proust"], correct:1, expl:"Lavoisier."},
+                {q:"Átomo pierde electrón", opts:["Anión","Catión","Neutro"], correct:1, expl:"Catión."},
+                {q:"Enlace iónico", opts:["Metal-no metal","Dos no metales","Dos metales"], correct:0, expl:"Metal-no metal."},
+                {q:"Fórmula agua", opts:["CO₂","H₂O","NaCl"], correct:1, expl:"H₂O."},
+                {q:"Ácido clorhídrico", opts:["HCl","H₂SO₄","HNO₃"], correct:0, expl:"HCl."},
+                {q:"Neutralización", opts:["Sal+agua","Óxido","Gas"], correct:0, expl:"Sal+agua."},
+                {q:"Óxido ácido", opts:["CO₂","Na₂O","CaO"], correct:0, expl:"CO₂."},
+                {q:"Hidrocarburo saturado", opts:["Alcano","Alqueno","Alquino"], correct:0, expl:"Alcano."},
+                {q:"Grupo -OH", opts:["Alcohol","Aldehído","Cetona"], correct:0, expl:"Alcohol."},
+                {q:"Polímero natural", opts:["Petróleo","Proteína","PVC"], correct:1, expl:"Proteína."},
+                {q:"Petróleo mezcla", opts:["Hidrocarburos","Sales","Ácidos"], correct:0, expl:"Hidrocarburos."},
+                {q:"Balanceo redox", opts:["Números oxidación","Ensayo","Ambos"], correct:2, expl:"Números oxidación."},
+                {q:"Bioelemento abundante", opts:["Carbono","Oxígeno","Hidrógeno"], correct:0, expl:"Carbono."}
+            ]},
+            {id:6, nombre:"Biología", preguntas:[
+                {q:"Ciencia seres vivos", opts:["Química","Biología","Física"], correct:1, expl:"Biología."},
+                {q:"Capacidad multiplicarse", opts:["Irritabilidad","Reproducción","Adaptación"], correct:1, expl:"Reproducción."},
+                {q:"Bioelemento abundante", opts:["Carbono","Oxígeno","Hidrógeno"], correct:0, expl:"Carbono."},
+                {q:"Nutrición autótrofa", opts:["Animales","Plantas","Hongos"], correct:1, expl:"Plantas."},
+                {q:"Respiración produce", opts:["Glucosa","ATP","Agua"], correct:1, expl:"ATP."},
+                {q:"Reproductor masculino", opts:["Óvulos","Espermatozoides","Hormonas"], correct:1, expl:"Espermatozoides."},
+                {q:"Leyes Mendel", opts:["Herencia","Nutrición","Evolución"], correct:0, expl:"Herencia."},
+                {q:"ADN descubierto", opts:["Mendel","Watson y Crick","Darwin"], correct:1, expl:"Watson y Crick."},
+                {q:"Fotosíntesis", opts:["Luz→energía","CO₂→O₂","Ambas"], correct:2, expl:"Ambas."},
+                {q:"Emulsiona grasas", opts:["Estómago","Hígado","Páncreas"], correct:1, expl:"Hígado."},
+                {q:"Homeostasis", opts:["Reproducción","Equilibrio interno","Movimiento"], correct:1, expl:"Equilibrio interno."},
+                {q:"Reino hongos", opts:["Plantae","Fungi","Animalia"], correct:1, expl:"Fungi."},
+                {q:"Célula procariota", opts:["Bacteria","Animal","Planta"], correct:0, expl:"Bacteria."},
+                {q:"Genética estudia", opts:["Célula","Herencia","Ecosistemas"], correct:1, expl:"Herencia."},
+                {q:"Taxonomía", opts:["Reino","Dominio","Ambos"], correct:2, expl:"Sistema Linneo."}
+            ]}
+        ];
+
+        function iniciarSimulador() {
+            const nombre = document.getElementById("nombre").value.trim();
+            const email = document.getElementById("email").value.trim();
+            if (!nombre || !email) return alert("Completa nombre y correo");
+
+            usuario = {nombre, email};
+            document.getElementById("display-name").textContent = nombre;
+            document.getElementById("display-email").textContent = email;
+            document.getElementById("user-info").classList.remove("hidden");
+
+            document.getElementById("registro-screen").classList.add("hidden");
+            document.getElementById("temas-screen").classList.remove("hidden");
+            renderizarTemas();
+        }
+
+        function renderizarTemas() {
+            const grid = document.getElementById("temas-grid");
+            grid.innerHTML = "";
+            temasData.forEach((tema, i) => {
+                const card = document.createElement("div");
+                card.className = "bg-white border border-gray-200 hover:border-indigo-600 rounded-3xl p-8 cursor-pointer transition shadow hover:shadow-xl";
+                card.innerHTML = `<h3 class="font-bold text-xl">${tema.nombre}</h3><p class="text-emerald-600 text-sm mt-2">15 preguntas • 30 minutos</p>`;
+                card.onclick = () => iniciarQuiz(i);
+                grid.appendChild(card);
+            });
+        }
+
+        function iniciarQuiz(index) {
+            temaSeleccionado = temasData[index];
+            preguntaActual = 0;
+            respuestasUsuario = [];
+            tiempoInicio = Date.now();
+            document.getElementById("temas-screen").classList.add("hidden");
+            document.getElementById("quiz-screen").classList.remove("hidden");
+            document.getElementById("tema-actual").textContent = temaSeleccionado.nombre;
+            iniciarTimer();
+            cargarPregunta();
+        }
+
+        function iniciarTimer() {
+            let seg = 1800;
+            const timerEl = document.getElementById("timer");
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                seg--;
+                const m = Math.floor(seg/60);
+                timerEl.textContent = `${m}:${(seg%60).toString().padStart(2,'0')}`;
+                if (seg <= 0) finalizarQuiz();
+            }, 1000);
+        }
+
+        function cargarPregunta() {
+            const p = temaSeleccionado.preguntas[preguntaActual];
+            document.getElementById("progress").style.width = `${((preguntaActual+1)/15)*100}%`;
+            document.getElementById("pregunta-text").innerHTML = `<strong>${preguntaActual+1}.</strong> ${p.q}`;
+
+            const optsDiv = document.getElementById("opciones");
+            optsDiv.innerHTML = "";
+            p.opts.forEach((opt, i) => {
+                const lbl = document.createElement("label");
+                lbl.className = "flex items-center gap-4 p-5 border border-gray-200 rounded-2xl hover:border-indigo-400 cursor-pointer";
+                lbl.innerHTML = `<input type="radio" name="resp" value="${i}" class="w-5 h-5 accent-indigo-600"><span>${String.fromCharCode(97+i)}) ${opt}</span>`;
+                optsDiv.appendChild(lbl);
+            });
+
+            const btn = document.getElementById("btn-siguiente");
+            btn.classList.remove("hidden");
+            btn.textContent = "✅ Confirmar respuesta";
+            btn.onclick = confirmarRespuesta;
+            document.getElementById("feedback").classList.add("hidden");
+        }
+
+        function confirmarRespuesta() {
+            const sel = document.querySelector('input[name="resp"]:checked');
+            if (!sel) return alert("Selecciona una opción");
+
+            const resp = parseInt(sel.value);
+            respuestasUsuario.push(resp);
+
+            const p = temaSeleccionado.preguntas[preguntaActual];
+            const fb = document.getElementById("feedback");
+            fb.classList.remove("hidden");
+
+            if (resp === p.correct) {
+                fb.className = "mt-8 p-6 rounded-2xl border-2 feedback-correct";
+                fb.innerHTML = `<p class="text-emerald-700 font-bold text-lg">¡Correcto! ✅</p><p class="mt-3">${p.expl}</p>`;
+            } else {
+                fb.className = "mt-8 p-6 rounded-2xl border-2 feedback-incorrect";
+                fb.innerHTML = `<p class="text-red-700 font-bold text-lg">Incorrecto ❌</p><p class="mt-2">Correcta: <strong>${String.fromCharCode(97+p.correct)}) ${p.opts[p.correct]}</strong></p><p class="mt-3">${p.expl}</p>`;
+            }
+
+            document.querySelectorAll('input[name="resp"]').forEach(r => r.disabled = true);
+
+            const btn = document.getElementById("btn-siguiente");
+            btn.textContent = (preguntaActual === 14) ? "VER RESULTADOS →" : "SIGUIENTE PREGUNTA →";
+            btn.onclick = () => {
+                if (preguntaActual < 14) {
+                    preguntaActual++;
+                    cargarPregunta();
+                } else {
+                    finalizarQuiz();
+                }
+            };
+        }
+
+        function finalizarAhora() {
+            if (confirm("¿Finalizar ahora?")) {
+                clearInterval(timerInterval);
+                finalizarQuiz();
+            }
+        }
+
+        function finalizarQuiz() {
+            clearInterval(timerInterval);
+            const tiempoSeg = Math.floor((Date.now() - tiempoInicio)/1000);
+            let aciertos = 0;
+            temaSeleccionado.preguntas.forEach((p,i) => { if (respuestasUsuario[i] === p.correct) aciertos++; });
+            const porc = Math.round(aciertos/15*100);
+
+            const resultado = {
+                materia: temaSeleccionado.nombre,
+                aciertos: aciertos,
+                porcentaje: porc,
+                tiempo: `${Math.floor(tiempoSeg/60)}:${(tiempoSeg%60).toString().padStart(2,'0')}`,
+                fecha: new Date().toLocaleString()
+            };
+            resultadosGuardados.push(resultado);
+
+            document.getElementById("quiz-screen").classList.add("hidden");
+            document.getElementById("resultados-screen").classList.remove("hidden");
+
+            document.getElementById("score-final").textContent = `${aciertos}/15`;
+            document.getElementById("porcentaje").textContent = `${porc}%`;
+            document.getElementById("tiempo-usado").textContent = resultado.tiempo;
+            document.getElementById("aciertos").textContent = aciertos;
+            document.getElementById("tema-resultado").textContent = temaSeleccionado.nombre;
+        }
+
+        function enviarResultados() {
+            const ultimo = resultadosGuardados[resultadosGuardados.length-1];
+            const payload = {
+                nombre: usuario.nombre,
+                email: usuario.email,
+                materia: ultimo.materia,
+                score: `${ultimo.aciertos}/15`,
+                porcentaje: ultimo.porcentaje + "%",
+                tiempo: ultimo.tiempo,
+                timestamp: new Date().toISOString()
+            };
+
+            const SCRIPT_URL = "https://script.google.com/macros/s/TU_URL_DE_APPS_SCRIPT/exec"; // ← CAMBIA ESTA URL
+
+            fetch(SCRIPT_URL, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload), mode:"no-cors"})
+                .then(() => alert("✅ Guardado en Google Sheets"))
+                .catch(() => alert("Revisa tu URL del Apps Script"));
+        }
+
+        function verResumenGeneral() {
+            document.getElementById("temas-screen").classList.add("hidden");
+            document.getElementById("resultados-screen").classList.add("hidden");
+            document.getElementById("resumen-general-screen").classList.remove("hidden");
+
+            const tbody = document.getElementById("tabla-resumen");
+            tbody.innerHTML = "";
+            resultadosGuardados.forEach(r => {
+                const tr = document.createElement("tr");
+                tr.className = "border-b hover:bg-gray-50";
+                tr.innerHTML = `<td class="p-4">${r.materia}</td><td class="p-4 text-center">${r.aciertos}/15</td><td class="p-4 text-center">${r.porcentaje}%</td><td class="p-4 text-center">${r.tiempo}</td><td class="p-4">${r.fecha}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function volverATemas() {
+            document.getElementById("resultados-screen").classList.add("hidden");
+            document.getElementById("resumen-general-screen").classList.add("hidden");
+            document.getElementById("temas-screen").classList.remove("hidden");
+        }
+
+        tailwind.config = {content:["*"]};
+    </script>
+</body>
+</html>
